@@ -31,15 +31,24 @@ if TYPE_CHECKING:
 
 
 class SVGImageExtension(SingleFileSnapshotExtension):
+    # syrupy renamed both of these from private to public names in v5; declare
+    # them under both names so one extension works across syrupy 4.8 and 5.x.
+    file_extension = "svg"
     _file_extension = "svg"
     _write_mode = WriteMode.TEXT
 
-    def _read_snapshot_data_from_location(self, *args, **kwargs) -> Optional["SerializableData"]:
+    def read_snapshot_data_from_location(self, *args, **kwargs) -> Optional["SerializableData"]:
         """Normalize SVG data right after they are loaded from persistent storage."""
-        data = super()._read_snapshot_data_from_location(*args, **kwargs)
+        read = getattr(
+            super(), "read_snapshot_data_from_location", None
+        ) or getattr(super(), "_read_snapshot_data_from_location")
+        data = read(*args, **kwargs)
         if data is not None:
             data = normalize_svg(data)
         return data
+
+    # syrupy 4.8 calls the private name.
+    _read_snapshot_data_from_location = read_snapshot_data_from_location
 
     def serialize(self, *args, **kwargs) -> "SerializedData":
         """Normalize SVG data before they get compared against a snapshot and
