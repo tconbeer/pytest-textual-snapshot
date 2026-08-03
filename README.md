@@ -2,6 +2,10 @@
 
 A pytest plugin for snapshot testing Textual applications.
 
+> This is a fork of [Textualize/pytest-textual-snapshot](https://github.com/Textualize/pytest-textual-snapshot)
+> which adds the `app_snapshot` fixture, for taking any number of snapshots of a
+> running app within a single test.
+
 <img width="1325" alt="image" src="https://github.com/user-attachments/assets/a5079356-ef0f-4c7e-9ed2-bf2115e75c4f">
 
 ## Installation
@@ -12,7 +16,7 @@ Install using `pip`:
 pip install pytest-textual-snapshot
 ```
 
-After installing, the `snap_compare` fixture will automatically be made available.
+After installing, the `snap_compare` and `app_snapshot` fixtures will automatically be made available.
 
 ## About
 
@@ -53,6 +57,41 @@ def test_my_app(snap_compare):
 def test_something(snap_compare):
     assert snap_compare("path/to/app.py")
 ``` 
+
+#### Snapshotting a running app
+
+`snap_compare` starts an app and takes a single screenshot of it. To snapshot an app
+you are driving yourself — and to take more than one snapshot in a single test — inject
+the `app_snapshot` fixture and await it with a *running* app.
+
+Every snapshot after the first must be given a name, which identifies both the file it
+is stored in and its entry in the failure report.
+
+```python
+async def test_query_editor(app_snapshot):
+    app = MyTextualApp()
+    async with app.run_test() as pilot:
+        assert await app_snapshot(app, "startup")
+        await pilot.press("ctrl+p")
+        assert await app_snapshot(app, "command palette")
+```
+
+Note that a failing `app_snapshot` returns `False` rather than raising, so collect the
+results if you want the test to run to the end and report every mismatch at once:
+
+```python
+async def test_query_editor(app_snapshot):
+    results = []
+    app = MyTextualApp()
+    async with app.run_test() as pilot:
+        results.append(await app_snapshot(app, "startup"))
+        await pilot.press("ctrl+p")
+        results.append(await app_snapshot(app, "command palette"))
+    assert all(results)
+```
+
+If the app has not settled by the time the screenshot is taken, a mismatch is retried a
+couple of times with a short delay, so transient rendering states don't fail the test.
 
 #### Pressing keys
 
