@@ -42,7 +42,9 @@ class SVGImageExtension(SingleFileSnapshotExtension):
     _file_extension = "svg"
     _write_mode = WriteMode.TEXT
 
-    def read_snapshot_data_from_location(self, *args, **kwargs) -> Optional["SerializableData"]:
+    def read_snapshot_data_from_location(
+        self, *args, **kwargs
+    ) -> Optional["SerializableData"]:
         """Normalize SVG data right after they are loaded from persistent storage."""
         read = getattr(
             super(), "read_snapshot_data_from_location", None
@@ -168,7 +170,8 @@ def record_snapshot_result(
     generates.
     """
     execution_index = (
-        snapshot._custom_index and snapshot._execution_name_index.get(snapshot._custom_index)
+        snapshot._custom_index
+        and snapshot._execution_name_index.get(snapshot._custom_index)
     ) or snapshot.num_executions - 1
     assertion_result = snapshot.executions.get(execution_index)
 
@@ -323,7 +326,11 @@ def app_snapshot(
         # retried after giving it more time to redraw. When updating snapshots the
         # comparison always succeeds, so there is no retry to settle the app for us
         # and we have to wait out the whole delay before capturing.
-        delays = [sum(SNAPSHOT_SETTLE_DELAYS)] if updating_snapshots else list(SNAPSHOT_SETTLE_DELAYS)
+        delays = (
+            [sum(SNAPSHOT_SETTLE_DELAYS)]
+            if updating_snapshots
+            else list(SNAPSHOT_SETTLE_DELAYS)
+        )
 
         result = False
         for delay in delays:
