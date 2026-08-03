@@ -36,6 +36,10 @@ textual = ">=0.28.0"
 syrupy = ">=4.8,<6"
 jinja2 = ">=3.0.0"
 
+[tool.poetry.group.dev.dependencies]
+pytest-asyncio = ">=0.23"
+pytest-xdist = ">=3.0"
+
 [tool.poetry.plugins."pytest11"]
 "textual-snapshot" = "pytest_textual_snapshot"
 
