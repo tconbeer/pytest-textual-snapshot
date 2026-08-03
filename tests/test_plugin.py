@@ -228,6 +228,54 @@ def test_report_svgs_are_individualized(pytester: pytest.Pytester) -> None:
     assert len(ids) == 4  # expected + actual, for each of the two snapshots
 
 
+# --- report file names -----------------------------------------------------------
+
+
+class FakeNode:
+    """Enough of a pytest item for `node_to_report_path`."""
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+
+    def reportinfo(self) -> tuple[Path, int, str]:
+        return Path("tests") / "functional_tests" / "test_app.py", 10, self.name
+
+
+ILLEGAL_ON_WINDOWS = set('<>:"/\\|?*')
+
+
+def test_report_paths_are_legal_file_names(tmp_path: Path, monkeypatch) -> None:
+    """Test ids reach the file system, and may hold anything a parameter can."""
+    from pytest_textual_snapshot import node_to_report_path
+
+    monkeypatch.setenv("TEXTUAL_SNAPSHOT_TEMPDIR", str(tmp_path))
+    node = FakeNode("test_query_errors[sqlite-select 0::struct(id int); select 1]")
+
+    path = node_to_report_path(node, "Error visible")
+
+    assert not set(path.name) & ILLEGAL_ON_WINDOWS
+    path.write_bytes(b"")  # the name is usable on this platform
+
+
+def test_report_paths_are_unique_per_snapshot(tmp_path: Path, monkeypatch) -> None:
+    from pytest_textual_snapshot import node_to_report_path
+
+    monkeypatch.setenv("TEXTUAL_SNAPSHOT_TEMPDIR", str(tmp_path))
+    node = FakeNode("test_query_errors[sqlite-select 0]")
+    other = FakeNode("test_query_errors[sqlite-select 0::struct(id int)]")
+
+    paths = {
+        node_to_report_path(node, "Error visible"),
+        node_to_report_path(node, "After dismissing error"),
+        node_to_report_path(other, "Error visible"),
+        # Long ids get truncated, so they must not collide either.
+        node_to_report_path(FakeNode(f"test_x[{'a' * 300}1]"), ""),
+        node_to_report_path(FakeNode(f"test_x[{'a' * 300}2]"), ""),
+    }
+
+    assert len(paths) == 5
+
+
 # --- pytest-xdist ----------------------------------------------------------------
 
 

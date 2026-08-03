@@ -8,6 +8,7 @@ import re
 import shutil
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from hashlib import sha256
 from operator import attrgetter
 from os import PathLike
 from pathlib import Path, PurePath
@@ -148,8 +149,21 @@ def node_to_report_path(node: Item, snapshot_name: str = "") -> Path:
     parts.append(path.name.replace(".", "_"))
     parts.append(name.replace("[", "_").replace("]", "_"))
     if snapshot_name:
-        parts.append(re.sub(r"[^\w.-]+", "_", snapshot_name))
-    return Path(tempdir.name) / "_".join(parts)
+        parts.append(snapshot_name)
+    return Path(tempdir.name) / safe_file_name("_".join(parts))
+
+
+def safe_file_name(name: str) -> str:
+    """Turn a test id into something that can be used as a file name.
+
+    Test ids may contain characters that are illegal in file names on Windows,
+    such as the ':' in `test_query[select 0::struct(id int)]`, and may be longer
+    than a path is allowed to be. A hash of the original keeps the result unique
+    for tests whose ids differ only in the characters that get replaced or in the
+    part that gets truncated.
+    """
+    digest = sha256(name.encode("utf-8")).hexdigest()[:8]
+    return f"{re.sub(r'[^A-Za-z0-9_.-]+', '_', name)[:120]}_{digest}"
 
 
 def record_snapshot_result(
